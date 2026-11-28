@@ -1,5 +1,5 @@
 //! What the client page's scanner needs from LazyKit's Rust scanner, as plain numbers and byte arrays.
-//! Required Notice: Copyright (c) 2026 Alazy Inc. (https://alazy.app)
+//! Copyright (c) 2026 Alazy Inc. All rights reserved.
 
 use lazy_image::Rgba;
 use lazy_scan::{
