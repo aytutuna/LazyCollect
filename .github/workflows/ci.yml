@@ -66,15 +66,25 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
       - name: Fetch the corner model
         run: bash scripts/fetch_docaligner.sh
+      # The XCFramework of LazyKit's scanner and its Swift bindings, which the scan targets load
+      - uses: ./.github/actions/rust-scan-apple
       - name: Test CollectKit
         run: swift test --filter CollectKitTests
-      # The scanner's page pipeline, and the corner model on the page photos in Tests/CollectScanModelTests
+      # The scanner's calls into the Rust core against LazyKit's shared checksums, and the corner model on the page photos in
+      # Tests/CollectScanModelTests. The Mac slice loads ONNX Runtime by path, so the library is fetched with LazyKit's script, which
+      # checks it against its pinned digest.
+      - name: ONNX Runtime for the Mac tests
+        run: bash ../kit/rust/lazy-scan-model/scripts/fetch.sh "$PWD/.scratch/ort-mac"
       - name: Test CollectScan
         run: swift test --filter CollectScanTests
+        env:
+          LAZYKIT_ROOT: ${{ github.workspace }}/kit
+          LAZYCOLLECT_REQUIRE_SCANNER_DATA: '1'
       - name: Test CollectScanModel
         run: swift test --filter CollectScanModelTests
         env:
           LAZYCOLLECT_REQUIRE_CORNER_MODEL: '1'
+          LAZYCOLLECT_ORT_LIBRARY: ${{ github.workspace }}/ios/.scratch/ort-mac/libonnxruntime.dylib
   ios-app:
     # The app target, built, with its unit tests run on the Simulator
     needs: ios-kit
@@ -124,6 +134,7 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Fetch the corner model
         run: bash ios/scripts/fetch_docaligner.sh
+      - uses: ./.github/actions/rust-scan-apple
       - name: Write the project
         run: xcodegen generate --spec ios/project.yml
       - name: Build and test

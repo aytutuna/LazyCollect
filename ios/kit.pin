@@ -1,0 +1,2 @@
+# The LazyKit commit that ios/scripts/rust_scan_apple.sh builds the scanner from, and CI checks out for its shared test data.
+commit b0254a610d8257b8720442ae9b07663af95d6fe8
