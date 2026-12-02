@@ -7,6 +7,7 @@ web/public/models/**/*.onnx
 web/.cache
 
 ios/.build
+ios/.scratch
 ios/*.xcodeproj
 ios/Sources/CollectScanModel/Models/*.onnx
 
