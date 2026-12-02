@@ -31,9 +31,8 @@ ios_kit() {
 }
 
 ios_app() {
-  local udid
   udid=$(bash "$SHAREDKIT/mac/sim.sh" "Lazy Collect CI" "iPhone 17 Pro Max" 26.5)
-  trap 'xcrun simctl shutdown "$udid" || true' EXIT
+  trap 'xcrun simctl shutdown "${udid:-}" || true' EXIT
   bash ios/scripts/fetch_docaligner.sh
   kit_build
   # The corner model through the linked ONNX Runtime, run as the package's tests, so before the app's project is written
