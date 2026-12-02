@@ -36,7 +36,8 @@ ios_app() {
   bash ios/scripts/fetch_docaligner.sh
   kit_build
   # The corner model through the linked ONNX Runtime, run as the package's tests, so before the app's project is written
-  # (a project beside the package hides its schemes).
+  # (a project beside the package hides its schemes, so the one an earlier run left goes).
+  rm -rf ios/LazyCollectiOS.xcodeproj
   (cd ios && TEST_RUNNER_LAZYCOLLECT_REQUIRE_CORNER_MODEL=1 xcodebuild test \
     -scheme LazyCollect-Package \
     -only-testing:CollectScanModelTests \
