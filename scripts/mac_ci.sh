@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
 job=${1:?usage: mac_ci.sh <job>}
+. "$SHAREDKIT/mac/xcode.sh" 27.2
 
 kit_build() {
   local sha
@@ -32,7 +33,8 @@ ios_kit() {
 
 ios_app() {
   udid=$(bash "$SHAREDKIT/mac/sim.sh" "Lazy Collect CI" "iPhone 17 Pro Max" 26.5)
-  trap 'xcrun simctl shutdown "${udid:-}" || true' EXIT
+  trap 'xcrun simctl shutdown "$udid" || true' EXIT
+  xcrun simctl bootstatus "$udid" -b
   bash ios/scripts/fetch_docaligner.sh
   kit_build
   # The corner model through the linked ONNX Runtime, run as the package's tests, so before the app's project is written
