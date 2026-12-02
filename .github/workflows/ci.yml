@@ -135,6 +135,15 @@ jobs:
       - name: Fetch the corner model
         run: bash ios/scripts/fetch_docaligner.sh
       - uses: ./.github/actions/rust-scan-apple
+      # The corner model through the linked ONNX Runtime (Core ML in front of the CPU), run as the package's tests, so before the
+      # app's project is written (a project beside the package hides its schemes).
+      - name: Test CollectScanModel on the Simulator
+        working-directory: ios
+        env:
+          TEST_RUNNER_LAZYCOLLECT_REQUIRE_CORNER_MODEL: '1'
+        run: |
+          set -o pipefail
+          xcodebuild test             -scheme LazyCollect-Package             -only-testing:CollectScanModelTests             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}"             -derivedDataPath "$RUNNER_TEMP/package-build"             CODE_SIGNING_ALLOWED=NO
       - name: Write the project
         run: xcodegen generate --spec ios/project.yml
       - name: Build and test
