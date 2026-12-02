@@ -44,6 +44,11 @@ if (runs[0].status !== "completed") stop(`CI is still ${runs[0].status}: ${runs[
 if (runs[0].conclusion !== "success") stop(`CI on this commit is ${runs[0].conclusion}: ${runs[0].url}`);
 console.log("CI is green on this commit");
 
+// Apple tests run on the Mac, not in GitHub's CI, and post this status for the commit.
+const statuses = JSON.parse(run("gh", ["api", `repos/aytutuna/LazyCollect/commits/${sha}/status`])).statuses ?? [];
+if (!statuses.some((x) => x.context === "mac/test" && x.state === "success")) stop("the Mac tests (mac/test) have not passed on this commit");
+console.log("The Mac tests passed on this commit");
+
 const masterKey = readFileSync(join(keysDir, "master-key-na.txt"), "utf8").trim();
 const hashKey = readFileSync(join(keysDir, "hash-key.txt"), "utf8").trim();
 
