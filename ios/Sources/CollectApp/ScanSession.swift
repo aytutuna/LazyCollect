@@ -33,9 +33,16 @@ final class ScanSession: ObservableObject {
     @Published var problem: String?
     var filter = CaptureFilter.enhanced
 
-    private let finder: CornerModel? = FastViTCornerModel.isAvailable ? FastViTCornerModel.shared : nil
+    /// The Rust scanner: finds the page in a shot and cuts it out. It reads its corner model when the first shot needs it, on the
+    /// queue that shot is worked on, and a failure in it is a page that was not cut, never a crash.
+    private let scanner: ScannerProtocol
     private var sources: [UUID: Data] = [:]
     private var thumbnails: [UUID: UIImage] = [:]
+
+    /// Tests give a double; the app takes the scanner with the corner model when this build has it.
+    init(scanner: ScannerProtocol? = nil) {
+        self.scanner = scanner ?? Scanners.make()
+    }
 
     private enum Outcome: Sendable {
         case page(ScanPage)
@@ -44,10 +51,10 @@ final class ScanSession: ObservableObject {
     }
 
     /// A shot read, its page looked for and, when found clearly, cut out; else the photo and the corners to start from.
-    private nonisolated static func read(_ data: Data, filter: CaptureFilter, finder: CornerModel?) -> Outcome {
+    private nonisolated static func read(_ data: Data, filter: CaptureFilter, scanner: ScannerProtocol) -> Outcome {
         guard let photo = PhotoReader.decode(data) else { return .failed }
-        let found = PageFinder.find(photo, model: finder)
-        if found.clear, let page = PagePipeline.page(photo: photo, corners: found.corners, filter: filter) {
+        let found = scanner.find(photo)
+        if found.clear, let page = scanner.page(photo: photo, corners: found.corners, filter: filter) {
             return .page(page)
         }
         return .corners(photo, found.corners)
@@ -57,9 +64,9 @@ final class ScanSession: ObservableObject {
         working = true
         problem = nil
         let filter = filter
-        let finder = finder
+        let scanner = scanner
         Task {
-            let outcome = await Task.detached(priority: .userInitiated) { ScanSession.read(data, filter: filter, finder: finder) }.value
+            let outcome = await Task.detached(priority: .userInitiated) { ScanSession.read(data, filter: filter, scanner: scanner) }.value
             working = false
             switch outcome {
             case .page(let page): append(page, source: data)
@@ -81,12 +88,13 @@ final class ScanSession: ObservableObject {
         }
         let cut = corners
         let wholePhoto = whole
+        let scanner = scanner
         working = true
         Task {
             let page = await Task.detached(priority: .userInitiated) { () -> ScanPage? in
                 let id = request.replacing ?? UUID()
-                if wholePhoto { return PagePipeline.wholePage(photo: request.photo, filter: request.filter, id: id) }
-                return PagePipeline.page(photo: request.photo, corners: cut, filter: request.filter, id: id)
+                if wholePhoto { return scanner.wholePage(photo: request.photo, filter: request.filter, id: id) }
+                return scanner.page(photo: request.photo, corners: cut, filter: request.filter, id: id)
             }.value
             working = false
             guard let page else {
