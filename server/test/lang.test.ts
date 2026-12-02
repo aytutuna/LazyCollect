@@ -172,7 +172,7 @@ describe("emails", () => {
     expect(mail.html).toContain('<html lang="fr-CA">');
     expect(mail.html).toContain("Envoyer vos documents");
     expect(mail.text).toMatch(/\d{1,2}(er)? \S+ 20\d\d/);
-    expect(mail.text).not.toMatch(/1 \S+ 20\d\d/);
+    expect(mail.text).not.toMatch(/(^|\D)1 \S+ 20\d\d/);
   });
 
   it("send the invite in English to an English account, whatever the client reads", async () => {
